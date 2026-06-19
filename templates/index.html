@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Pulse</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="logo-glow"></div>
+                <div class="logo-icon">
+                    <i data-lucide="database"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>BQ Release</h1>
+                    <span>Pulse Explorer</span>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3 class="section-title">Search & Filter</h3>
+                <div class="search-container">
+                    <i data-lucide="search" class="search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search release notes..." autocomplete="off">
+                    <button id="clear-search" class="clear-btn" style="display: none;">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3 class="section-title">Filter by Type</h3>
+                <div class="filter-group" id="type-filters">
+                    <button class="filter-chip active" data-type="all">
+                        <span class="dot"></span> All Notes
+                        <span class="count-badge" id="count-all">0</span>
+                    </button>
+                    <button class="filter-chip" data-type="Feature">
+                        <span class="dot type-feature"></span> Features
+                        <span class="count-badge" id="count-feature">0</span>
+                    </button>
+                    <button class="filter-chip" data-type="Announcement">
+                        <span class="dot type-announcement"></span> Announcements
+                        <span class="count-badge" id="count-announcement">0</span>
+                    </button>
+                    <button class="filter-chip" data-type="Change">
+                        <span class="dot type-change"></span> Changes
+                        <span class="count-badge" id="count-change">0</span>
+                    </button>
+                    <button class="filter-chip" data-type="Issue">
+                        <span class="dot type-issue"></span> Issues & Fixes
+                        <span class="count-badge" id="count-issue">0</span>
+                    </button>
+                    <button class="filter-chip" data-type="Deprecation">
+                        <span class="dot type-deprecation"></span> Deprecations
+                        <span class="count-badge" id="count-deprecation">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3 class="section-title">Preferences</h3>
+                <div class="filter-group">
+                    <button class="filter-chip" id="bookmark-filter">
+                        <i data-lucide="star" class="star-icon"></i> Bookmarked Only
+                        <span class="count-badge" id="count-bookmarks">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="info-card">
+                    <div class="info-row">
+                        <span class="info-label">Feed Source:</span>
+                        <span class="info-value" id="data-source">Loading...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Last Synced:</span>
+                        <span class="info-value" id="last-sync">Never</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header bar -->
+            <header class="header">
+                <div class="header-left">
+                    <h2>Release Feed</h2>
+                    <p class="feed-subtitle" id="feed-summary">Displaying latest updates</p>
+                </div>
+                <div class="header-right">
+                    <button id="refresh-btn" class="btn btn-primary" title="Force Refresh Feed">
+                        <i data-lucide="refresh-cw" class="refresh-icon"></i>
+                        <span>Sync Notes</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Quick Metrics Dashboard -->
+            <section class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-icon val-all"><i data-lucide="layers"></i></div>
+                    <div class="metric-data">
+                        <div class="metric-val" id="metric-total">0</div>
+                        <div class="metric-lbl">Total Items</div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon val-feature"><i data-lucide="sparkles"></i></div>
+                    <div class="metric-data">
+                        <div class="metric-val" id="metric-features">0</div>
+                        <div class="metric-lbl">New Features</div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon val-change"><i data-lucide="trending-up"></i></div>
+                    <div class="metric-data">
+                        <div class="metric-val" id="metric-changes">0</div>
+                        <div class="metric-lbl">Updates & Changes</div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon val-issue"><i data-lucide="alert-triangle"></i></div>
+                    <div class="metric-data">
+                        <div class="metric-val" id="metric-issues">0</div>
+                        <div class="metric-lbl">Active Issues</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Notifications / Banner -->
+            <div id="status-banner" class="status-banner" style="display: none;">
+                <span id="status-banner-text">Loading feed data...</span>
+                <button class="banner-close" onclick="document.getElementById('status-banner').style.display='none'"><i data-lucide="x"></i></button>
+            </div>
+
+            <!-- Content Feed -->
+            <div class="feed-container">
+                <!-- Timeline Line -->
+                <div class="timeline-line"></div>
+
+                <!-- Feed list -->
+                <div id="feed-list" class="feed-list">
+                    <!-- Skeleton screens will be generated here by Javascript -->
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="empty-state" style="display: none;">
+                    <div class="empty-icon">
+                        <i data-lucide="search-code"></i>
+                    </div>
+                    <h3>No Release Notes Found</h3>
+                    <p>We couldn't find any release notes matching your search or filters. Try adjusting your settings.</p>
+                    <button class="btn btn-outline" id="reset-filters-btn">Clear All Filters</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- JS Scripts -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
